@@ -77,10 +77,10 @@ private fun countryLabel(code: String): String =
     if (code.isEmpty()) "🌍 Worldwide" else listOf(Station.flag(code), Station.countryName(code).ifEmpty { code }).filter { it.isNotEmpty() }.joinToString(" ")
 
 private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 5..11 -> "Good morning ☀️"
-    in 12..16 -> "Good afternoon ✌️"
-    in 17..21 -> "Good evening ✨"
-    else -> "Late-night vibes 🌙"
+    in 5..11 -> "Good morning"
+    in 12..16 -> "Good afternoon"
+    in 17..21 -> "Good evening"
+    else -> "Good night"
 }
 
 /** A big bold page title. */
@@ -138,7 +138,7 @@ fun HomeScreen(vm: RadioViewModel) {
             }
         }
 
-        item { SectionHeader("Pick a vibe ✦") }
+        item { SectionHeader("Browse") }
         item {
             LazyHorizontalGrid(
                 rows = GridCells.Fixed(2),
@@ -153,7 +153,7 @@ fun HomeScreen(vm: RadioViewModel) {
             }
         }
 
-        item { SectionHeader(if (vm.countryCode.isEmpty()) "🔥 Popular stations" else "🔥 Popular in $countryName") }
+        item { SectionHeader(if (vm.countryCode.isEmpty()) "Popular stations" else "Popular in $countryName") }
         stationRows(vm, vm.popular.stations, "p:", ranked = true)
         item { ListFooter(vm.popular, onMore = { vm.loadPopular(more = true) }, onRetry = vm::retryHome) }
 
