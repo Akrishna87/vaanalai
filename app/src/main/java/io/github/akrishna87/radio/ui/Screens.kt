@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.items
@@ -50,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.akrishna87.radio.GENRES
@@ -59,17 +59,29 @@ import io.github.akrishna87.radio.Station
 import java.util.Calendar
 
 /** Adds a card per station to a list; picking one plays it with [list] as the queue. */
-private fun LazyListScope.stationRows(vm: RadioViewModel, list: List<Station>, keyPrefix: String, ranked: Boolean = false) {
-    itemsIndexed(list, key = { _, s -> keyPrefix + s.id }) { i, station ->
+private fun LazyListScope.stationRows(vm: RadioViewModel, list: List<Station>, keyPrefix: String, playList: List<Station> = list) {
+    items(list, key = { keyPrefix + it.id }) { station ->
         StationRow(
             station = station,
             isCurrent = vm.current?.id == station.id,
             isPlaying = vm.isPlaying,
             favorite = vm.isFavorite(station),
-            onClick = { vm.play(station, list) },
+            onClick = { vm.play(station, playList) },
             onFavorite = { vm.toggleFavorite(station) },
-            rank = if (ranked) i + 1 else null,
         )
+    }
+}
+
+/** How many of the top stations Home shows as big artwork. */
+private const val FEATURED = 10
+
+/** A row of stations as big artwork that scrolls sideways. */
+@Composable
+private fun StationCarousel(vm: RadioViewModel, stations: List<Station>, keyPrefix: String, list: List<Station> = stations, size: Dp = 136.dp) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(stations, key = { keyPrefix + it.id }) { station ->
+            StationTile(station, vm.current?.id == station.id, vm.isPlaying, onClick = { vm.play(station, list) }, size = size)
+        }
     }
 }
 
@@ -118,6 +130,16 @@ fun HomeScreen(vm: RadioViewModel) {
             }
         }
 
+        item {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 18.dp),
+            ) {
+                items(GENRES, key = { it.tag }) { g -> GenreChip(g.label, onClick = { vm.openGenre(g) }) }
+            }
+        }
+
         val playing = vm.current
         if (playing != null) {
             item { NowPlayingCard(vm, playing) }
@@ -130,36 +152,28 @@ fun HomeScreen(vm: RadioViewModel) {
                 }
             }
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(vm.recents, key = { it.id }) { station ->
-                        StationTile(station, vm.current?.id == station.id, vm.isPlaying, onClick = { vm.play(station, vm.recents) })
-                    }
-                }
+                StationCarousel(vm, vm.recents, "r:")
             }
         }
 
-        item { SectionHeader("Browse") }
-        item {
-            LazyHorizontalGrid(
-                rows = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxWidth().height(180.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                gridItemsIndexed(GENRES, key = { _, g -> g.tag }) { i, g ->
-                    GenreTile(g.label, Brand.TilePalettes[i % Brand.TilePalettes.size], onClick = { vm.openGenre(g) })
-                }
-            }
+        if (vm.favorites.isNotEmpty()) {
+            item { SectionHeader("Your favourites") }
+            item { StationCarousel(vm, vm.favorites, "f:") }
         }
 
+        // The top stations as big artwork, then the rest as a list.
+        val popular = vm.popular.stations
         item { SectionHeader(if (vm.countryCode.isEmpty()) "Popular stations" else "Popular in $countryName") }
-        stationRows(vm, vm.popular.stations, "p:", ranked = true)
+        if (popular.isNotEmpty()) item { StationCarousel(vm, popular.take(FEATURED), "pf:", list = popular, size = 156.dp) }
+        if (popular.size > FEATURED) {
+            item { SectionHeader("More to explore") }
+            stationRows(vm, popular.drop(FEATURED), "p:", playList = popular)
+        }
         item { ListFooter(vm.popular, onMore = { vm.loadPopular(more = true) }, onRetry = vm::retryHome) }
 
         if (vm.countryCode.isNotEmpty() && vm.worldwide.stations.isNotEmpty()) {
-            item { SectionHeader("🌍 Trending worldwide") }
-            stationRows(vm, vm.worldwide.stations, "w:", ranked = true)
+            item { SectionHeader("Trending worldwide") }
+            item { StationCarousel(vm, vm.worldwide.stations, "w:") }
         }
     }
 }

@@ -247,10 +247,7 @@ fun GlassPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
     }
 }
 
-/**
- * One station: logo, name, where it's from and what it plays, and a heart, on a rounded card.
- * The station playing now glows with the brand gradient.
- */
+/** One station in a list: logo, name, where it's from and what it plays, and a heart. The one on air is highlighted. */
 @Composable
 fun StationRow(
     station: Station,
@@ -264,29 +261,28 @@ fun StationRow(
     /** Shown instead of the heart, e.g. a menu. */
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .padding(horizontal = 8.dp, vertical = 1.dp)
             .clip(shape)
-            .background(if (isCurrent) Brand.Surface2 else Brand.Surface)
-            .then(if (isCurrent) Modifier.border(BorderStroke(1.5.dp, Brand.Gradient), shape) else Modifier)
+            .then(if (isCurrent) Modifier.background(Brand.Surface2) else Modifier)
             .clickable(onClick = onClick)
-            .padding(start = 10.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 12.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (rank != null) {
             Text(
                 "$rank",
                 modifier = Modifier.width(30.dp),
-                style = MaterialTheme.typography.titleLarge.copy(brush = Brand.Gradient),
-                fontWeight = FontWeight.Black,
+                style = MaterialTheme.typography.titleMedium,
+                color = Brand.Faint,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.width(6.dp))
         }
-        StationLogo(station, 54.dp, corner = 16.dp)
+        StationLogo(station, 52.dp, corner = 10.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -297,7 +293,7 @@ fun StationRow(
                 Text(
                     station.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Brand.Text,
+                    color = if (isCurrent) Brand.Pink else Brand.Text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -318,13 +314,13 @@ fun StationRow(
     }
 }
 
-/** A big square tile, for "Recently played" and Favourites. */
+/** A station as big artwork with its name and details below, for the carousels on Home. */
 @Composable
-fun StationTile(station: Station, isCurrent: Boolean, isPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 128.dp) {
+fun StationTile(station: Station, isCurrent: Boolean, isPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 136.dp) {
     Column(
         modifier
             .width(size)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(bottom = 4.dp),
     ) {
@@ -332,8 +328,8 @@ fun StationTile(station: Station, isCurrent: Boolean, isPlaying: Boolean, onClic
             StationLogo(
                 station,
                 size,
-                corner = 28.dp,
-                modifier = if (isCurrent) Modifier.border(BorderStroke(2.dp, Brand.Gradient), RoundedCornerShape(28.dp)) else Modifier,
+                corner = 12.dp,
+                modifier = if (isCurrent) Modifier.border(BorderStroke(2.dp, Brand.Pink), RoundedCornerShape(12.dp)) else Modifier,
             )
             if (isCurrent && isPlaying) {
                 Box(
@@ -350,35 +346,40 @@ fun StationTile(station: Station, isCurrent: Boolean, isPlaying: Boolean, onClic
         Text(
             station.name,
             style = MaterialTheme.typography.titleSmall,
-            color = Brand.Text,
+            color = if (isCurrent) Brand.Pink else Brand.Text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp),
         )
+        val details = station.tags.take(2).joinToString(", ") { it.replaceFirstChar { c -> c.titlecase() } }.ifEmpty { station.countryLabel() }
+        if (details.isNotEmpty()) {
+            Text(
+                details,
+                style = MaterialTheme.typography.bodySmall,
+                color = Brand.SubText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+        }
     }
 }
 
-/** A genre tile: its name on a muted tint. */
+/** A genre as a compact chip, for the row at the top of Home. */
 @Composable
-fun GenreTile(label: String, palette: Pair<Color, Color>, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(width = 150.dp, height = 84.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.linearGradient(listOf(palette.first, palette.second)))
-            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)), RoundedCornerShape(16.dp))
+fun GenreChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        label,
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Brand.Surface2)
+            .border(BorderStroke(1.dp, Brand.Outline), CircleShape)
             .clickable(onClick = onClick)
-            .padding(14.dp),
-    ) {
-        Text(
-            label,
-            modifier = Modifier.align(Alignment.BottomStart),
-            color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            maxLines = 1,
-        )
-    }
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        color = Brand.Text,
+        style = MaterialTheme.typography.labelLarge,
+        maxLines = 1,
+    )
 }
 
 @Composable
