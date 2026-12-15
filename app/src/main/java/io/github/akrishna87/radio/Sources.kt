@@ -108,3 +108,48 @@ object ZenoFm {
         }
     }
 }
+
+/**
+ * The Icecast directory (dir.xiph.org): thousands of internet stations, listed when the app was
+ * built. It has no countries, so it's only searched when searching everywhere.
+ */
+object Icecast {
+    const val PREFIX = "icecast:"
+    @Volatile private var all: List<Station>? = null
+    private lateinit var appContext: Context
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    /** Loaded the first time it's searched, off the main thread: the list is large. */
+    private suspend fun stations(): List<Station> = all ?: withContext(Dispatchers.Default) {
+        all ?: runCatching {
+            val text = appContext.assets.open("icecast_stations.json").bufferedReader().use { it.readText() }
+            val a = JSONArray(text)
+            (0 until a.length()).map { i ->
+                val o = a.getJSONObject(i)
+                val url = o.getString("u")
+                Station(
+                    id = PREFIX + Integer.toHexString(url.hashCode()),
+                    name = o.getString("n"),
+                    url = url,
+                    tags = o.optString("g").split(Regex("""[,;/]+|\s{2,}""")).map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }.take(3),
+                    codec = o.optString("c"),
+                    bitrate = o.optInt("b"),
+                    hls = url.substringBefore('?').endsWith(".m3u8"),
+                )
+            }
+        }.getOrDefault(emptyList()).also { all = it }
+    }
+
+    /** Stations whose name or genre has every word of [query]. */
+    suspend fun search(query: String, limit: Int = 30): List<Station> {
+        val words = query.lowercase(Locale.ROOT).split(Regex("""\W+""")).filter { it.length >= 2 }
+        if (words.isEmpty() || !::appContext.isInitialized) return emptyList()
+        return stations().asSequence().filter { s ->
+            val text = (s.name + " " + s.tags.joinToString(" ")).lowercase(Locale.ROOT)
+            words.all { it in text }
+        }.take(limit).toList()
+    }
+}

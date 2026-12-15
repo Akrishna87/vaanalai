@@ -128,8 +128,9 @@ object RadioBrowser {
         val air = if (countryCode.isEmpty() || countryCode == "IN") {
             if (freq == null) AllIndiaRadio.search(query) else AllIndiaRadio.stations().filter { Frequency.inName(it.name, freq.mhz) }
         } else emptyList()
-        // The directory's matches first, then All India Radio's and Zeno.fm's, then tag matches.
-        (both + byName.await() + air + zeno.await() + onlyFreq + byTag.await()).distinctBy { it.name.lowercase(Locale.ROOT) }
+        val icecast = if (countryCode.isEmpty()) Icecast.search(query) else emptyList()
+        // The directory's matches first, then All India Radio's, Zeno.fm's and Icecast's, then tag matches.
+        (both + byName.await() + air + zeno.await() + onlyFreq + byTag.await() + icecast).distinctBy { it.name.lowercase(Locale.ROOT) }
     }
 
     /** Countries that have working stations, those with the most first. */

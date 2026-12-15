@@ -5,3 +5,4 @@ local.properties
 *.iml
 .kotlin/
 app/src/main/assets/air_stations.json
+app/src/main/assets/icecast_stations.json
