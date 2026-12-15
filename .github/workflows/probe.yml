@@ -1,0 +1,16 @@
+name: Probe sources
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash {0}
+        run: |
+          UA="Vaanalai/1.0 (Android)"
+          curl -sSL -m 60 -A "$UA" https://dir.xiph.org/yp.xml -o /tmp/yp -w "yp.xml HTTP %{http_code} %{size_download}B %{content_type}\n"
+          head -c 1200 /tmp/yp; echo
+          grep -c "<entry>" /tmp/yp; grep -i -c "tamil" /tmp/yp
+          for u in "https://dir.xiph.org/search?q=tamil" "https://dir.xiph.org/api/search?q=tamil" "https://dir.xiph.org/search?q=tamil&format=json"; do curl -sSL -m 30 -A "$UA" "$u" -o /tmp/s -w "$u HTTP %{http_code} %{size_download}B %{content_type}\n"; done
+          curl -sSL -m 30 -A "$UA" "https://dir.xiph.org/search?q=tamil" | grep -oE '<(h5|a|p)[^>]*>[^<]{2,80}' | head -30
