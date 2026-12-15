@@ -188,7 +188,7 @@ fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = 
 
 /** A small rounded label, e.g. "LIVE". */
 @Composable
-fun Pill(text: String, modifier: Modifier = Modifier, background: Color = Brand.Lime, color: Color = Color.Black) {
+fun Pill(text: String, modifier: Modifier = Modifier, background: Color = Brand.Pink, color: Color = Color.White) {
     Text(
         text,
         modifier = modifier
@@ -197,7 +197,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, background: Color = Brand.
             .padding(horizontal = 10.dp, vertical = 3.dp),
         color = color,
         fontSize = 11.sp,
-        fontWeight = FontWeight.Black,
+        fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp,
         maxLines = 1,
     )
@@ -358,25 +358,24 @@ fun StationTile(station: Station, isCurrent: Boolean, isPlaying: Boolean, onClic
     }
 }
 
-/** A colourful genre tile: emoji and name on a gradient. */
+/** A genre tile: its name on a muted tint. */
 @Composable
-fun GenreTile(emoji: String, label: String, palette: Pair<Color, Color>, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GenreTile(label: String, palette: Pair<Color, Color>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(width = 150.dp, height = 84.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(Brush.linearGradient(listOf(palette.first, palette.second)))
+            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(14.dp),
     ) {
-        Text(emoji, fontSize = 26.sp, modifier = Modifier.align(Alignment.TopEnd))
         Text(
             label,
             modifier = Modifier.align(Alignment.BottomStart),
             color = Color.White,
-            fontWeight = FontWeight.Black,
-            fontSize = 17.sp,
-            letterSpacing = (-0.3).sp,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 16.sp,
             maxLines = 1,
         )
     }

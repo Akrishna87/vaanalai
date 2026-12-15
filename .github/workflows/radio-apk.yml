@@ -107,13 +107,15 @@ jobs:
         with:
           name: radio-smoke-test-screens
           path: out/screens
-      - name: Publish the APK as the "radio-latest" release
+      - name: Publish the APK as the "radio-latest" release ("radio-preview" for redesign-* branches)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          # Trial designs go to their own release, so the link people already use keeps the current app.
+          TAG: ${{ startsWith(github.ref_name, 'redesign-') && 'radio-preview' || 'radio-latest' }}
         run: |
-          gh release delete radio-latest --cleanup-tag --yes || true
-          gh release create radio-latest out/Vaanalai.apk out/screens/*.png \
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" out/Vaanalai.apk out/screens/*.png \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Vaanalai radio for Android (build ${{ github.run_number }})" \

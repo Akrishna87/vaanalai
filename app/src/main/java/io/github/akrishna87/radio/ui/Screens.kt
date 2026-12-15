@@ -148,7 +148,7 @@ fun HomeScreen(vm: RadioViewModel) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 gridItemsIndexed(GENRES, key = { _, g -> g.tag }) { i, g ->
-                    GenreTile(g.emoji, g.label, Brand.TilePalettes[i % Brand.TilePalettes.size], onClick = { vm.openGenre(g) })
+                    GenreTile(g.label, Brand.TilePalettes[i % Brand.TilePalettes.size], onClick = { vm.openGenre(g) })
                 }
             }
         }
@@ -174,7 +174,7 @@ private fun NowPlayingCard(vm: RadioViewModel, station: Station) {
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 18.dp)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(c1.copy(alpha = 0.55f), Brand.Violet.copy(alpha = 0.35f), c2.copy(alpha = 0.25f))))
+            .background(Brush.linearGradient(listOf(c1.copy(alpha = 0.30f), Brand.Surface2, Brand.Surface2)))
             .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)), shape)
             .clickable { vm.showPlayer = true }
             .padding(14.dp),
@@ -215,7 +215,7 @@ fun GenreScreen(vm: RadioViewModel, genre: Genre) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(palette.first.copy(alpha = 0.55f), palette.second.copy(alpha = 0.2f), Color.Transparent)))
+                .background(Brush.verticalGradient(listOf(palette.first.copy(alpha = 0.8f), Color.Transparent)))
                 .padding(bottom = 10.dp),
         ) {
             Column {
@@ -223,8 +223,6 @@ fun GenreScreen(vm: RadioViewModel, genre: Genre) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
                 }
                 Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(genre.emoji, fontSize = 34.sp)
-                    Spacer(Modifier.width(10.dp))
                     Text(genre.label, style = MaterialTheme.typography.headlineLarge, color = Color.White)
                 }
                 if (vm.countryCode.isNotEmpty()) {
