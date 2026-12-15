@@ -112,8 +112,8 @@ fun PlayerScreen(vm: RadioViewModel) {
                 station,
                 vm.songArt,
                 272.dp,
-                corner = 44.dp,
-                modifier = Modifier.shadow(48.dp, RoundedCornerShape(44.dp), ambientColor = accent, spotColor = accent),
+                corner = 24.dp,
+                modifier = Modifier.shadow(24.dp, RoundedCornerShape(24.dp), ambientColor = accent.copy(alpha = 0.5f), spotColor = accent.copy(alpha = 0.5f)),
             )
             Spacer(Modifier.height(30.dp))
 
@@ -165,7 +165,7 @@ fun PlayerScreen(vm: RadioViewModel) {
                 GradientPlayButton(
                     vm,
                     86.dp,
-                    Modifier.shadow(28.dp, CircleShape, ambientColor = Brand.Pink, spotColor = Brand.Pink),
+                    Modifier.shadow(8.dp, CircleShape),
                 )
                 GlassIconButton(Icons.Rounded.SkipNext, "Next station", onClick = vm::next, size = 60.dp, enabled = canSkip)
             }
@@ -247,8 +247,8 @@ private fun GlowBackground(c1: Color, c2: Color) {
         val h = size.height
         val a = Offset(w * (0.3f + 0.15f * cos(phase)), h * (0.22f + 0.06f * sin(phase)))
         val b = Offset(w * (0.75f + 0.12f * sin(phase)), h * (0.5f + 0.08f * cos(phase)))
-        drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.55f), Color.Transparent), center = a, radius = w * 0.9f), radius = w * 0.9f, center = a)
-        drawCircle(Brush.radialGradient(listOf(c2.copy(alpha = 0.40f), Color.Transparent), center = b, radius = w * 0.8f), radius = w * 0.8f, center = b)
+        drawCircle(Brush.radialGradient(listOf(c1.copy(alpha = 0.32f), Color.Transparent), center = a, radius = w * 0.9f), radius = w * 0.9f, center = a)
+        drawCircle(Brush.radialGradient(listOf(c2.copy(alpha = 0.18f), Color.Transparent), center = b, radius = w * 0.8f), radius = w * 0.8f, center = b)
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Brand.Background.copy(alpha = 0.85f)), startY = h * 0.45f, endY = h))
     }
 }

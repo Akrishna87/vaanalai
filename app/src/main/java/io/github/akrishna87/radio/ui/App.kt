@@ -131,9 +131,9 @@ private fun MiniPlayer(vm: RadioViewModel) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
-            .shadow(16.dp, shape, ambientColor = c1, spotColor = c1)
+            .shadow(6.dp, shape)
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(c1.copy(alpha = 0.35f), Brand.Surface2, Brand.Surface2)))
+            .background(Brush.horizontalGradient(listOf(c1.copy(alpha = 0.18f), Brand.Surface2, Brand.Surface2)))
             .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)), shape)
             .clickable { vm.showPlayer = true }
             .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -170,7 +170,7 @@ fun GradientPlayButton(vm: RadioViewModel, size: Dp, modifier: Modifier = Modifi
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(Brand.Gradient)
+            .background(Brand.Pink)
             .clickable(onClick = vm::togglePlay),
         contentAlignment = Alignment.Center,
     ) {
