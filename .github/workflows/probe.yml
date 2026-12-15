@@ -9,8 +9,13 @@ jobs:
       - shell: bash {0}
         run: |
           UA="Vaanalai/1.0 (Android)"
-          curl -sSL -m 60 -A "$UA" https://dir.xiph.org/yp.xml -o /tmp/yp -w "yp.xml HTTP %{http_code} %{size_download}B %{content_type}\n"
-          head -c 1200 /tmp/yp; echo
-          grep -c "<entry>" /tmp/yp; grep -i -c "tamil" /tmp/yp
-          for u in "https://dir.xiph.org/search?q=tamil" "https://dir.xiph.org/api/search?q=tamil" "https://dir.xiph.org/search?q=tamil&format=json"; do curl -sSL -m 30 -A "$UA" "$u" -o /tmp/s -w "$u HTTP %{http_code} %{size_download}B %{content_type}\n"; done
-          curl -sSL -m 30 -A "$UA" "https://dir.xiph.org/search?q=tamil" | grep -oE '<(h5|a|p)[^>]*>[^<]{2,80}' | head -30
+          curl -sSL -m 30 -A "$UA" "https://dir.xiph.org/search?q=tamil" -o /tmp/s
+          python3 - <<'PY'
+          import re
+          t=open('/tmp/s').read()
+          i=t.find('card-title'); print(re.sub(r'\s+',' ',t[i-900:i+1500]))
+          print("PAGINATION", re.findall(r'href="(/search\?[^"]*)"',t)[:5])
+          PY
+          curl -sSL -m 60 -A "$UA" https://dir.xiph.org/yp.xml | python3 -c '
+          import sys,re; t=sys.stdin.read(); u=re.findall(r"<listen_url>([^<]*)</listen_url>",t)
+          print("entries",len(u),"with url",sum(1 for x in u if x))'
