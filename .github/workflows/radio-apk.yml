@@ -28,6 +28,10 @@ jobs:
         # Best effort: if akashvani.gov.in is down, the APK just ships without these stations.
         continue-on-error: true
         run: python3 ci/air_stations.py app/src/main/assets/air_stations.json
+      - name: Fetch the Icecast directory's station list
+        # Best effort: if dir.xiph.org is down, the APK just ships without these stations.
+        continue-on-error: true
+        run: python3 ci/icecast_stations.py app/src/main/assets/icecast_stations.json
       - name: Build the APK and run the unit tests
         env:
           VERSION_CODE: ${{ github.run_number }}
