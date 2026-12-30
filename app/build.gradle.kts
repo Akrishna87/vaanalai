@@ -61,5 +61,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.9.0")
 
+    constraints {
+        // Media3 asks for 33.3.1, which has CVE-2026-102554. Drop this once Media3 needs a newer one.
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
+
     testImplementation("junit:junit:4.13.2")
 }
