@@ -97,6 +97,12 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToNext() = seekToNextMediaItem()
         override fun seekToPrevious() = seekToPreviousMediaItem()
 
+        override fun prepare() {
+            // After a drop, the old place in a live stream may no longer exist; start from what's on now.
+            if (playerError != null) exo.seekToDefaultPosition()
+            super.prepare()
+        }
+
         override fun play() {
             // A paused stream has old audio waiting in its buffer; like other radio apps, resuming
             // goes back to what's on air now rather than carrying on from where it stopped.
@@ -113,6 +119,9 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         WebsiteIcons.init(this)
+        // Also needed here: the car can search for stations without the app's screen ever opening.
+        AllIndiaRadio.init(this)
+        Icecast.init(this)
         setMediaNotificationProvider(LockScreenNotifications(this))
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent("Vaanalai/1.0 (Android)")
@@ -189,6 +198,8 @@ class PlaybackService : MediaLibraryService() {
                 playingSince = 0
                 retryJob?.cancel()
                 val station = mediaItem?.station() ?: return
+                // Coming back to a station: don't show the song it was playing last time.
+                updateItem(station, null, station.artworkUrl())
                 store.addRecent(station)
                 saveQueue()
                 scope.launch { RadioBrowser.countPlay(station.id) }
@@ -209,7 +220,7 @@ class PlaybackService : MediaLibraryService() {
                 retryJob?.cancel()
                 retryJob = scope.launch {
                     delay(2_000L * retries)
-                    if (exo.playWhenReady && exo.playbackState == Player.STATE_IDLE) exo.prepare()
+                    if (exo.playWhenReady && exo.playbackState == Player.STATE_IDLE) player.prepare()
                 }
             }
         })
@@ -271,6 +282,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun reconnect() {
         exo.stop()
+        exo.seekToDefaultPosition()
         exo.prepare()
     }
 
@@ -316,7 +328,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // Swiping the app away keeps the radio going if it's playing; otherwise shut down.
-        if (!exo.playWhenReady || exo.mediaItemCount == 0) stopSelf()
+        if (!exo.playWhenReady || exo.mediaItemCount == 0) pauseAllPlayersAndStopSelf()
     }
 
     override fun onDestroy() {
@@ -407,7 +419,7 @@ class PlaybackService : MediaLibraryService() {
                     else -> return@future LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
                 }
                 val from = (page.coerceAtLeast(0).toLong() * pageSize).coerceAtMost(all.size.toLong()).toInt()
-                val to = (from + pageSize.coerceAtLeast(1)).coerceAtMost(all.size)
+                val to = (from.toLong() + pageSize.coerceAtLeast(1)).coerceAtMost(all.size.toLong()).toInt()
                 LibraryResult.ofItemList(ImmutableList.copyOf(all.subList(from, to)), params)
             }
         }
@@ -419,7 +431,7 @@ class PlaybackService : MediaLibraryService() {
 
         private suspend fun popular(): List<Station> {
             if (carPopular.isEmpty()) {
-                carPopular = runCatching { RadioBrowser.popular(store.countryCode, limit = 50) }.getOrDefault(emptyList())
+                carPopular = runCatching { RadioBrowser.popular(store.countryCode, limit = 50).distinctBy { it.name.lowercase() } }.getOrDefault(emptyList())
             }
             return carPopular
         }

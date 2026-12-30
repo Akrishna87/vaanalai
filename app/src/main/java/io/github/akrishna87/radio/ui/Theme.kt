@@ -30,7 +30,6 @@ object Brand {
     val Cyan = Color(0xFFFF8FC0)
     val Lime = Pink
 
-    val Gradient = Brush.linearGradient(listOf(Pink, PinkDeep))
     val HorizontalGradient = Brush.horizontalGradient(listOf(Pink, PinkDeep))
 
     /** Muted tints for the genre tiles: a hint of colour fading into the surface. */

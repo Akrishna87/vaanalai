@@ -180,7 +180,7 @@ fun PlayerScreen(vm: RadioViewModel) {
                     tint = if (fav) Brand.Pink else Color.White,
                 )
                 GlassIconButton(Icons.Rounded.Share, "Share station", onClick = { shareStation(context, station) })
-                if (station.homepage.startsWith("http")) {
+                if (station.hasWebsite) {
                     GlassIconButton(Icons.Rounded.Language, "Station website", onClick = { runCatching { uriHandler.openUri(station.homepage) } })
                 }
             }
@@ -201,7 +201,7 @@ fun PlayerScreen(vm: RadioViewModel) {
 private fun shareStation(context: android.content.Context, station: Station) {
     val text = buildString {
         append("🎧 Listening to ${station.name} on Vaanalai")
-        if (station.homepage.startsWith("http")) append("\n${station.homepage}")
+        if (station.hasWebsite) append("\n${station.homepage}")
         append("\n\nGet the app (Android): $APP_LINK")
     }
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)

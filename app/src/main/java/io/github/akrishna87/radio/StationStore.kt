@@ -17,8 +17,6 @@ class StationStore(context: Context) {
 
     fun recents(): List<Station> = Station.listFromJson(prefs.getString(KEY_RECENTS, null))
 
-    fun isFavorite(id: String): Boolean = favorites().any { it.id == id }
-
     fun setFavorite(station: Station, favorite: Boolean) {
         val rest = favorites().filterNot { it.id == station.id }
         val list = if (favorite) rest + station else rest

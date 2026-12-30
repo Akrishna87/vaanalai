@@ -2,6 +2,7 @@ package io.github.akrishna87.radio
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.SystemClock
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
@@ -10,20 +11,22 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 
 /** Downloads station logos, shrunk to icon size and kept in memory while the app is open. */
 object Logos {
     private val cache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
-    /** Logos that couldn't be loaded, so they aren't tried again on every scroll. */
-    private val failed = java.util.Collections.synchronizedSet(HashSet<String>())
+    /** Links that couldn't be loaded and when, so they aren't tried again on every scroll. */
+    private val failed = ConcurrentHashMap<String, Long>()
+    private const val RETRY_AFTER_MS = 5 * 60_000L
     private val downloads = Semaphore(6)
     private const val MAX_BYTES = 2 * 1024 * 1024
 
     fun cached(url: String): Bitmap? = cache.get(url)
 
-    fun hasFailed(url: String): Boolean = url in failed
+    private fun failedLately(url: String) = failed[url]?.let { SystemClock.elapsedRealtime() - it < RETRY_AFTER_MS } ?: false
 
     /**
      * The logo's most vivid colour (as an ARGB int), for tinting the player; null when the logo is
@@ -66,8 +69,13 @@ object Logos {
         val homepage = station.homepage
         if (!(homepage.startsWith("https://") || homepage.startsWith("http://"))) return null
         WebsiteIcons.known(homepage)?.let { url -> load(url, sizePx)?.let { return it } }
-        if (WebsiteIcons.knownMissing(homepage)) return null
-        for (candidate in WebsiteIcons.candidates(homepage)) {
+        if (WebsiteIcons.knownMissing(homepage) || failedLately(homepage)) return null
+        val candidates = WebsiteIcons.candidates(homepage)
+        if (candidates == null) { // offline, or the website is down: that doesn't mean it has no logo
+            failed[homepage] = SystemClock.elapsedRealtime()
+            return null
+        }
+        for (candidate in candidates) {
             val bitmap = load(candidate, sizePx) ?: continue
             WebsiteIcons.remember(homepage, candidate)
             return bitmap
@@ -77,12 +85,12 @@ object Logos {
     }
 
     suspend fun load(url: String, sizePx: Int): Bitmap? {
-        if (url.isBlank() || url in failed) return null
+        if (url.isBlank() || failedLately(url)) return null
         cache.get(url)?.let { return it }
         val bitmap = downloads.withPermit {
             withContext(Dispatchers.IO) { runCatching { download(url, sizePx) }.getOrNull() }
         }
-        if (bitmap == null) failed += url else cache.put(url, bitmap)
+        if (bitmap == null) failed[url] = SystemClock.elapsedRealtime() else cache.put(url, bitmap)
         return bitmap
     }
 
@@ -105,7 +113,7 @@ object Logos {
             if (code in 300..399 && redirects < 3) {
                 val next = conn.getHeaderField("Location") ?: return null
                 conn.disconnect()
-                conn = URL(URL(url), next).openConnection() as HttpURLConnection
+                conn = URL(conn.url, next).openConnection() as HttpURLConnection
                 redirects++
                 continue
             }

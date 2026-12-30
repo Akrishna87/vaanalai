@@ -76,9 +76,7 @@ object RadioBrowser {
         val text = get("stations/search", params + mapOf("hidebroken" to "true"))
         return withContext(Dispatchers.Default) {
             val a = JSONArray(text)
-            (0 until a.length())
-                .mapNotNull { a.optJSONObject(it)?.let(Station::fromRadioBrowser) }
-                .distinctBy { it.name.lowercase(Locale.ROOT) }
+            (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(Station::fromRadioBrowser) }
         }
     }
 

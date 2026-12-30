@@ -180,15 +180,14 @@ object WebsiteIcons {
         prefs?.edit()?.putString(homepage, iconUrl ?: (NONE + System.currentTimeMillis()))?.apply()
     }
 
-    /** Possible logo links on the station's website, best first. */
-    suspend fun candidates(homepage: String): List<String> {
-        if (!(homepage.startsWith("https://") || homepage.startsWith("http://"))) return emptyList()
+    /** Possible logo links on the station's website, best first; null if it couldn't be reached. */
+    suspend fun candidates(homepage: String): List<String>? {
         return pages.withPermit {
             withContext(Dispatchers.IO) {
                 runCatching {
                     val (finalUrl, html) = fetchPage(homepage)
                     ArtText.iconLinks(html, finalUrl)
-                }.getOrDefault(emptyList())
+                }.getOrNull()
             }
         }
     }

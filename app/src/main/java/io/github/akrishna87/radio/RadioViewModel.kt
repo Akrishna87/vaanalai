@@ -3,6 +3,9 @@ package io.github.akrishna87.radio
 import android.app.Application
 import android.content.ComponentName
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -32,38 +35,38 @@ import java.util.UUID
 enum class Tab(val label: String) { HOME("Home"), SEARCH("Search"), FAVORITES("Favourites") }
 
 /** A genre or language to browse, and the directory tag behind it. */
-data class Genre(val label: String, val tag: String, val emoji: String = "🎧")
+data class Genre(val label: String, val tag: String)
 
 /** Not a directory tag: opens All India Radio's own stations. */
 const val AIR_TAG = "air:all"
 
 val GENRES = listOf(
-    Genre("Tamil", "tamil", "🌺"),
-    Genre("All India Radio", AIR_TAG, "📡"),
-    Genre("Hindi", "hindi", "🪔"),
-    Genre("Bollywood", "bollywood", "🎬"),
-    Genre("Malayalam", "malayalam", "🌴"),
-    Genre("Telugu", "telugu", "🥭"),
-    Genre("Kannada", "kannada", "🏯"),
-    Genre("Carnatic", "carnatic", "🪕"),
-    Genre("Devotional", "devotional", "🙏"),
-    Genre("News", "news", "📰"),
-    Genre("Talk", "talk", "🎙️"),
-    Genre("Pop", "pop", "🫧"),
-    Genre("Rock", "rock", "🎸"),
-    Genre("Jazz", "jazz", "🎷"),
-    Genre("Classical", "classical", "🎻"),
-    Genre("Dance", "dance", "🪩"),
-    Genre("Electronic", "electronic", "⚡"),
-    Genre("Hip hop", "hip hop", "🎤"),
-    Genre("Lo-fi", "lofi", "🌙"),
-    Genre("Chill", "chillout", "🧊"),
-    Genre("Oldies", "oldies", "📻"),
-    Genre("80s", "80s", "📼"),
-    Genre("90s", "90s", "💿"),
-    Genre("Country", "country", "🤠"),
-    Genre("Sports", "sports", "🏏"),
-    Genre("Kids", "kids", "🧸"),
+    Genre("Tamil", "tamil"),
+    Genre("All India Radio", AIR_TAG),
+    Genre("Hindi", "hindi"),
+    Genre("Bollywood", "bollywood"),
+    Genre("Malayalam", "malayalam"),
+    Genre("Telugu", "telugu"),
+    Genre("Kannada", "kannada"),
+    Genre("Carnatic", "carnatic"),
+    Genre("Devotional", "devotional"),
+    Genre("News", "news"),
+    Genre("Talk", "talk"),
+    Genre("Pop", "pop"),
+    Genre("Rock", "rock"),
+    Genre("Jazz", "jazz"),
+    Genre("Classical", "classical"),
+    Genre("Dance", "dance"),
+    Genre("Electronic", "electronic"),
+    Genre("Hip hop", "hip hop"),
+    Genre("Lo-fi", "lofi"),
+    Genre("Chill", "chillout"),
+    Genre("Oldies", "oldies"),
+    Genre("80s", "80s"),
+    Genre("90s", "90s"),
+    Genre("Country", "country"),
+    Genre("Sports", "sports"),
+    Genre("Kids", "kids"),
 )
 
 /** A list of stations being fetched from the directory. */
@@ -72,6 +75,8 @@ data class StationList(
     val loading: Boolean = false,
     val error: String? = null,
     val canLoadMore: Boolean = false,
+    /** Where the next page starts in the directory (it counts the duplicates left out of [stations]). */
+    val nextOffset: Int = 0,
 )
 
 class RadioViewModel(app: Application) : AndroidViewModel(app) {
@@ -302,7 +307,7 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
             val file = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = app.contentResolver.openInputStream(picked)?.use { it.readBytes() } ?: return@runCatching null
-                    val bitmap = Logos.decode(bytes, 512) ?: return@runCatching null
+                    val bitmap = Logos.decode(bytes, 512)?.let { upright(it, bytes) } ?: return@runCatching null
                     val dir = java.io.File(app.filesDir, "station-images").apply { mkdirs() }
                     // A new name each time, so the old picture isn't shown from memory.
                     val out = java.io.File(dir, "${safeName(station.id)}-${System.currentTimeMillis()}.jpg")
@@ -320,6 +325,17 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
             if (current?.id == station.id) current = updated
             say("New picture for “${station.name}”.")
         }
+    }
+
+    /** Turns a photo the way the camera was held, which phones only note beside the picture. */
+    private fun upright(bitmap: Bitmap, bytes: ByteArray): Bitmap {
+        val degrees = when (ExifInterface(bytes.inputStream()).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return bitmap
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(degrees) }, true)
     }
 
     /** Goes back to the station's own logo. */
@@ -376,18 +392,18 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     fun loadPopular(more: Boolean = false) {
         if (more && (popular.loading || !popular.canLoadMore)) return
         popularJob?.cancel()
-        val before = if (more) popular.stations else emptyList()
-        popular = popular.copy(stations = before, loading = true, error = null)
+        val before = if (more) popular else StationList()
+        popular = before.copy(loading = true, error = null)
         val code = countryCode
         popularJob = viewModelScope.launch {
-            popular = fetch(before) { RadioBrowser.popular(code, offset = before.size, limit = PAGE) }
+            popular = fetch(before) { RadioBrowser.popular(code, offset = before.nextOffset, limit = PAGE) }
         }
     }
 
     private fun loadWorldwide() {
         worldwide = worldwide.copy(loading = true, error = null)
         viewModelScope.launch {
-            worldwide = fetch(emptyList()) { RadioBrowser.popular("", limit = 25) }.copy(canLoadMore = false)
+            worldwide = fetch { RadioBrowser.popular("", limit = 25) }.copy(canLoadMore = false)
         }
     }
 
@@ -418,15 +434,15 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
         val g = genre ?: return
         if (more && (genreList.loading || !genreList.canLoadMore)) return
         genreJob?.cancel()
-        val before = if (more) genreList.stations else emptyList()
-        genreList = genreList.copy(stations = before, loading = true, error = null)
+        val before = if (more) genreList else StationList()
+        genreList = before.copy(loading = true, error = null)
         val code = if (genreWorldwide) "" else countryCode
         if (g.tag == AIR_TAG) {
             genreList = StationList(AllIndiaRadio.stations(), canLoadMore = false)
             return
         }
         genreJob = viewModelScope.launch {
-            genreList = fetch(before) { RadioBrowser.byTag(g.tag, code, offset = before.size, limit = PAGE) }
+            genreList = fetch(before) { RadioBrowser.byTag(g.tag, code, offset = before.nextOffset, limit = PAGE) }
         }
     }
 
@@ -451,6 +467,7 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
             results = StationList()
             return
         }
+        results = results.copy(loading = true, error = null)
         searchJob = viewModelScope.launch {
             delay(400)
             search(text.trim())
@@ -472,18 +489,22 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun search(q: String) {
         results = results.copy(loading = true, error = null)
         val code = if (searchInCountry) countryCode else ""
-        results = fetch(emptyList()) { RadioBrowser.search(q, code) }.copy(canLoadMore = false)
+        results = fetch { RadioBrowser.search(q, code) }.copy(canLoadMore = false)
     }
 
     /** Fetches a page of stations and adds it to [before]; a failure keeps what was there. */
-    private suspend fun fetch(before: List<Station>, page: suspend () -> List<Station>): StationList = try {
+    private suspend fun fetch(before: StationList = StationList(), page: suspend () -> List<Station>): StationList = try {
         val got = page()
-        val seen = before.mapTo(HashSet()) { it.name.lowercase() }
-        StationList(before + got.filter { seen.add(it.name.lowercase()) }, canLoadMore = got.size >= PAGE)
+        StationList(
+            // By id too: the lists on screen crash if two rows share one.
+            (before.stations + got).distinctBy { it.name.lowercase() }.distinctBy { it.id },
+            canLoadMore = got.size >= PAGE,
+            nextOffset = before.nextOffset + PAGE,
+        )
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        StationList(before, error = "Couldn't load stations. Check your internet connection.", canLoadMore = before.isNotEmpty())
+        before.copy(error = "Couldn't load stations. Check your internet connection.")
     }
 
     companion object {

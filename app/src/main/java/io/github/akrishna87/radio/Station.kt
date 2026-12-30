@@ -25,6 +25,9 @@ data class Station(
     /** Added by hand with a stream link, rather than found in the directory. */
     val isCustom: Boolean get() = id.startsWith(CUSTOM_PREFIX)
 
+    /** Directory entries are written by strangers, so only real web links are opened or shared. */
+    val hasWebsite: Boolean get() = homepage.startsWith("https://", true) || homepage.startsWith("http://", true)
+
     /** "🇮🇳 India · Tamil, Film · 128 kbps" */
     val subtitle: String
         get() = listOfNotNull(

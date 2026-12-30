@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import io.github.akrishna87.radio.Logos
 import io.github.akrishna87.radio.Station
 import io.github.akrishna87.radio.StationList
-import kotlin.math.absoluteValue
 
 /** The station's picture, loading it if need be (see [Logos.loadFor]); null while loading or when it has none. */
 @Composable
@@ -101,7 +100,7 @@ fun NowPlayingArt(station: Station, songArt: String?, size: Dp, modifier: Modifi
 
 /** Two colours picked from the station's name, for logo placeholders and the player's glow. */
 fun stationColors(name: String): Pair<Color, Color> {
-    val hue = (name.hashCode().absoluteValue % 360).toFloat()
+    val hue = name.hashCode().mod(360).toFloat()
     return Color.hsl(hue, 0.75f, 0.58f) to Color.hsl((hue + 50f) % 360f, 0.8f, 0.45f)
 }
 
@@ -256,14 +255,10 @@ fun StationRow(
     favorite: Boolean,
     onClick: () -> Unit,
     onFavorite: () -> Unit,
-    modifier: Modifier = Modifier,
-    rank: Int? = null,
-    /** Shown instead of the heart, e.g. a menu. */
-    trailing: (@Composable () -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 1.dp)
             .clip(shape)
@@ -272,16 +267,6 @@ fun StationRow(
             .padding(start = 12.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (rank != null) {
-            Text(
-                "$rank",
-                modifier = Modifier.width(30.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color = Brand.Faint,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.width(6.dp))
-        }
         StationLogo(station, 52.dp, corner = 10.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -310,7 +295,7 @@ fun StationRow(
                 )
             }
         }
-        if (trailing != null) Box { trailing() } else FavoriteButton(favorite, onFavorite)
+        FavoriteButton(favorite, onFavorite)
     }
 }
 

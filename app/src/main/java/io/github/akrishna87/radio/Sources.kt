@@ -37,7 +37,7 @@ object AllIndiaRadio {
                     countryCode = "IN",
                     hls = true,
                 )
-            }
+            }.distinctBy { it.id }
         }.getOrDefault(emptyList())
     }
 
@@ -147,9 +147,12 @@ object Icecast {
     suspend fun search(query: String, limit: Int = 30): List<Station> {
         val words = query.lowercase(Locale.ROOT).split(Regex("""\W+""")).filter { it.length >= 2 }
         if (words.isEmpty() || !::appContext.isInitialized) return emptyList()
-        return stations().asSequence().filter { s ->
-            val text = (s.name + " " + s.tags.joinToString(" ")).lowercase(Locale.ROOT)
-            words.all { it in text }
-        }.take(limit).toList()
+        val all = stations()
+        return withContext(Dispatchers.Default) {
+            all.asSequence().filter { s ->
+                val text = (s.name + " " + s.tags.joinToString(" ")).lowercase(Locale.ROOT)
+                words.all { it in text }
+            }.take(limit).toList()
+        }
     }
 }
