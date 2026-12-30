@@ -59,7 +59,8 @@ Each new build installs as an update over the last one.
 - Many stations only broadcast over plain `http`, so the app allows
   unencrypted connections for the audio streams. The station directory is
   always fetched over `https`. The app has no access to your files,
-  contacts or location, and only asks for internet access.
+  contacts or location, and only asks to show notifications (the player's
+  controls).
 - Favourites and history live only on this phone and are left out of cloud
   backups.
 
@@ -73,9 +74,9 @@ built with JDK 17:
 ```
 
 CI (`.github/workflows/radio-apk.yml`) builds the release APK on every push
-to this repo, signs it, runs it on an Android 14 emulator
-(`ci/smoke-test.sh`), and publishes it to the `radio-latest` release with the
-emulator's screenshots.
+to this repo, signs it, and runs it on an Android 14 emulator as an update over
+the released one (`ci/smoke-test.sh`). Pushes to `main` are then published to
+the `radio-latest` release with the emulator's screenshots.
 
 **Signing:** release builds are signed with Isaialai's private key
 (`signing/release.keystore.gpg` (a copy of Isaialai's key), unlocked in CI with the

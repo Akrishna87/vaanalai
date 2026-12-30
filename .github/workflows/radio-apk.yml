@@ -2,9 +2,6 @@ name: Radio APK
 
 on:
   push:
-    paths:
-      - "**"
-      - ".github/workflows/radio-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -70,6 +67,10 @@ jobs:
         with:
           name: Vaanalai-apk
           path: apk
+      - name: Download the released APK (to test updating from it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download radio-latest --repo "$GITHUB_REPOSITORY" --pattern Vaanalai.apk --dir previous || echo "::warning::No released APK to update from."
       - name: Install ffmpeg (for the test stream)
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
       - name: Enable KVM
@@ -87,7 +88,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
-          script: bash ci/smoke-test.sh apk/Vaanalai.apk smoke-out
+          script: bash ci/smoke-test.sh apk/Vaanalai.apk smoke-out previous/Vaanalai.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -99,6 +100,8 @@ jobs:
 
   publish:
     needs: [build, smoke-test]
+    # Only finished work goes out: other branches are built and tested, not released.
+    if: github.ref_name == 'main' || startsWith(github.ref_name, 'redesign-')
     runs-on: ubuntu-latest
     permissions:
       contents: write

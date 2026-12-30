@@ -3,11 +3,13 @@
 # test stream served from the CI machine, so the test doesn't depend on any real station being
 # on air), and checks that it plays, keeps playing in the background, and answers media buttons.
 # Also takes screenshots of Home, which shows real stations from the directory when it's reachable.
-# Usage: smoke-test.sh <apk> <output dir>
+# With a previous APK, first installs that one, to check that this build updates it.
+# Usage: smoke-test.sh <apk> <output dir> [previous apk]
 set -euo pipefail
 
 APK="$1"
 OUT="$2"
+PREVIOUS="${3:-}"
 PKG=io.github.akrishna87.radio
 HERE="$(cd "$(dirname "$0")" && pwd)"
 FIND="$HERE/find_text.py"
@@ -68,7 +70,13 @@ SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 
 adb wait-for-device
-adb install -r "$APK"
+if [ -f "$PREVIOUS" ]; then
+  echo "--- Updating the released app"
+  adb install -r "$PREVIOUS"
+  adb install -r "$APK" || fail "this build doesn't install over the released one"
+else
+  adb install -r "$APK"
+fi
 # Answer the notification question up front, so its popup doesn't cover the screen.
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 # The emulator's launcher often freezes while it warms up and covers the app with an "isn't
